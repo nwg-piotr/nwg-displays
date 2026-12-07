@@ -418,8 +418,9 @@ def list_outputs():
             for line in lines:
                 if line and not line.startswith("#"):  # skip comments
                     if "mirror" in line:
-                        settings = line.split("=")[1].split(",")
-                        mirrors[settings[0].strip()] = settings[-1].strip()
+                        settings = [s.strip() for s in line.split("=")[1].split(",")]
+                        if "mirror" in settings[:-1]:
+                            mirrors[settings[0]] = settings[settings.index("mirror") + 1]
 
         # 2. This won't work w/ Hyprland <= 0.36.0
         output = hyprctl("j/monitors all")
@@ -427,7 +428,7 @@ def list_outputs():
         transforms = {0: "normal", 1: "90", 2: "180", 3: "270", 4: "flipped", 5: "flipped-90", 6: "flipped-180",
                       7: "flipped-270"}
         for m in monitors:
-            outputs_dict[m["name"]]["mirror"] = mirrors[name] if name in mirrors else ""
+            outputs_dict[m["name"]]["mirror"] = mirrors.get(m["name"], "")
 
             outputs_dict[m["name"]]["scale_filter"] = None
             outputs_dict[m["name"]]["modes"] = []
