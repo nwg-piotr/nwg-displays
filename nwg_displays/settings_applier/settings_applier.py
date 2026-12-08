@@ -17,6 +17,7 @@ from nwg_displays.tools import (
     inactive_output_description,
     load_json,
     save_json,
+    hypr_monitor_differences,
 )
 from nwg_displays.wallpaper_manager import WallpaperManager
 from nwg_displays.tools import get_config
@@ -603,13 +604,24 @@ class SettingsApplier:
         header = SettingsApplier._get_header()
         lines_conf = []
         lines_lua = [header.replace("#", "--")]
+        requested = {}  # to check after the reload what Hyprland really applied
 
         for db in display_buttons:
             name = db.name if not use_desc else "desc:{}".format(db.description)
 
             lua_props = [f'    output = "{name}"']
 
-            if db.name in outputs_activity and not outputs_activity[db.name]:
+            disabled = db.name in outputs_activity and not outputs_activity[db.name]
+            requested[db.name] = {
+                "disabled": disabled,
+                "mode": (db.physical_width, db.physical_height),
+                "position": (db.x, db.y),
+                "scale": db.scale,
+                "transform": transforms.get(db.transform, 0),
+                "mirror": db.mirror,
+            }
+
+            if disabled:
                 lines_conf.append(f"monitor={name},disable")
                 lua_props.append("    disabled = true")
                 hyprctl(f"dispatch dpms off {db.name}")
@@ -684,15 +696,33 @@ class SettingsApplier:
 
         lines_conf = [header] + [ln.replace("#", "##") for ln in lines_conf]
 
+        try:
+            monitors_before = json.loads(hyprctl("j/monitors all"))
+        except Exception as e:
+            print(f"[Warning] Couldn't read the monitors state: {e}")
+            monitors_before = None
+
         save_list_to_text_file(lines_conf, outputs_path)
         save_list_to_text_file(lines_lua, outputs_path_lua)
 
         hyprctl("reload")
 
+        # The saved files only take effect if the Hyprland config loads them (#143).
+        # The reload applies monitor rules synchronously, so we can check right away.
+        check = None
+        if monitors_before is not None:
+            try:
+                monitors_after = json.loads(hyprctl("j/monitors all"))
+                diffs, nothing_moved = hypr_monitor_differences(requested, monitors_before, monitors_after)
+                if diffs:
+                    check = (diffs, nothing_moved, outputs_path_lua, outputs_path)
+            except Exception as e:
+                print(f"[Warning] Couldn't check the applied monitor settings: {e}")
+
         backup = (backup_conf, backup_lua)
 
         if create_confirm_win_callback:
-            create_confirm_win_callback(backup, outputs_path, config_dir, profile_name)
+            create_confirm_win_callback(backup, outputs_path, config_dir, profile_name, check)
 
     @staticmethod
     def _get_header(source="nwg-displays"):

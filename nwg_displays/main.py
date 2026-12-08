@@ -1090,7 +1090,7 @@ def on_workspaces_apply_btn_hypr(w, win, old_workspaces):
     close_dialog(w, win)
 
 
-def create_confirm_win(backup, path, config_dir=None, profile_name=None):
+def create_confirm_win(backup, path, config_dir=None, profile_name=None, check=None):
     global confirm_win
     if confirm_win:
         confirm_win.destroy()
@@ -1125,6 +1125,32 @@ def create_confirm_win(backup, path, config_dir=None, profile_name=None):
     btn_keep = Gtk.Button.new_with_label(voc["keep"])
     btn_keep.connect("clicked", keep_current_settings, config_dir, profile_name)
     grid.attach(btn_keep, 1, 2, 1, 1)
+
+    if check:
+        # Hyprland didn't apply some of the changes, e.g. because it doesn't load the saved file
+        diffs, nothing_moved, path_lua, path_conf = check
+        names = {"disabled": voc["active"], "mode": voc["size"], "scale": voc["scale"],
+                 "transform": voc["transform"], "position": "x, y"}
+
+        def fmt(setting, value):
+            if setting == "disabled":
+                return "✗" if value else "✓"  # shown as "Active"
+            if setting == "transform":
+                return ("normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270")[value]
+            if isinstance(value, tuple):
+                return ("{}x{}" if setting == "mode" else "{}, {}").format(*value)
+            return "{:g}".format(round(value, 2)) if isinstance(value, float) else str(value)
+
+        lines = [voc["hypr-not-applied"]]
+        for name, setting, req, cur in diffs:
+            lines.append("{}: {} {} → {}".format(name, names[setting], fmt(setting, req), fmt(setting, cur)))
+        if nothing_moved:
+            lines.append(voc["hypr-not-applied-hint"].format(path_lua, path_conf))
+        warn_lbl = Gtk.Label.new("\n".join(lines))
+        warn_lbl.set_line_wrap(True)
+        warn_lbl.set_max_width_chars(50)
+        grid.insert_row(1)  # above the countdown and the buttons, to be read before clicking
+        grid.attach(warn_lbl, 0, 1, 2, 1)
 
     confirm_win.show_all()
 
