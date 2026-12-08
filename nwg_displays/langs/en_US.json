@@ -19,6 +19,8 @@
   "dpms-tooltip": "Enables or disables output via DPMS. \nTo turn an output off (ie. blank the screen \nbut keep workspaces as-is), one can set DPMS to off.",
   "keep": "Keep",
   "keep-current-settings": "Keep current settings",
+  "hypr-not-applied": "Hyprland did not apply some of the requested changes (requested → current):",
+  "hypr-not-applied-hint": "None of these settings changed at all. Make sure your Hyprland config loads {} (or {} before Hyprland 0.55) and does not set these monitors again after it (see README).",
   "modes": "Modes",
   "modes-tooltip": "Displays a list of available \noutput modes to choose from.",
   "none": "None",

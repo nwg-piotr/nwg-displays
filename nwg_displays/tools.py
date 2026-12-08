@@ -886,6 +886,40 @@ def load_text_file(path):
         return None
 
 
+def hypr_monitor_differences(requested, before, after):
+    """Checks which requested changes Hyprland actually applied, from `hyprctl -j monitors all`
+    taken before and after the reload. Only the settings the user changed are checked.
+    requested: {output name: {"disabled", "mode", "position", "scale", "transform", "mirror"}}
+    Returns (differences, nothing_moved): differences is a list of
+    (output name, setting, requested value, current value); nothing_moved means that none of
+    the changed settings moved at all, as when Hyprland doesn't load the saved file."""
+    def state(m):
+        return {"disabled": m.get("disabled", False), "mode": (m["width"], m["height"]),
+                "position": (m["x"], m["y"]), "scale": m["scale"], "transform": m["transform"]}
+
+    def same(setting, a, b):
+        return abs(a - b) < 0.005 if setting == "scale" else a == b
+
+    before = {m["name"]: state(m) for m in before}
+    after = {m["name"]: state(m) for m in after}
+    diffs = []
+    moved = False
+    for name, req in requested.items():
+        if req["mirror"] or name not in before or name not in after:
+            continue  # mirrored outputs have no position/scale of their own; unplugged: skip
+        settings = ["disabled"]
+        if not (req["disabled"] or before[name]["disabled"]):
+            settings += ["mode", "position", "scale", "transform"]
+        for setting in settings:
+            if same(setting, req[setting], before[name][setting]):
+                continue  # not changed by the user
+            if not same(setting, after[name][setting], before[name][setting]):
+                moved = True  # Hyprland reacted, even if it adjusted the value
+            if not same(setting, req[setting], after[name][setting]):
+                diffs.append((name, setting, req[setting], after[name][setting]))
+    return diffs, bool(diffs) and not moved
+
+
 def load_workspaces(path, use_desc=False):
     result = {}
     try:
