@@ -60,53 +60,11 @@ config_dir = os.path.join(get_config_home(), "nwg-displays")
 old_config_dir = os.path.join(get_config_home(), "nwg-outputs")
 
 sway_config_dir = os.path.join(get_config_home(), "sway")
-if sway and not os.path.isdir(sway_config_dir):
-    print(
-        "[Warning] Couldn't find sway config directory '{}'".format(sway_config_dir),
-        file=sys.stderr,
-    )
-    sys.exit(1)
-
 hypr_config_dir = os.path.join(get_config_home(), "hypr")
-if hypr and not os.path.isdir(hypr_config_dir):
-    print(
-        "[Warning] Couldn't find Hyprland config directory '{}'".format(
-            hypr_config_dir
-        ),
-        file=sys.stderr,
-    )
-    sys.exit(1)
-
 niri_config_dir = os.path.join(get_config_home(), "niri")
-if niri and not os.path.isdir(niri_config_dir):
-    print(
-        "[Warning] Couldn't find niri config directory '{}'".format(niri_config_dir),
-        file=sys.stderr,
-    )
-    sys.exit(1)
-
 mango_config_dir = os.path.join(get_config_home(), "mango")
-if mango and not os.path.isdir(mango_config_dir):
-    print(
-        "[Warning] Couldn't find Mango config directory '{}'".format(mango_config_dir),
-        file=sys.stderr,
-    )
-    sys.exit(1)
 
-# Create empty files if not found
-if sway:
-    for name in ["outputs", "workspaces"]:
-        create_empty_file(os.path.join(sway_config_dir, name))
-elif hypr:
-    for name in ["monitors.conf", "workspaces.conf"]:
-        create_empty_file(os.path.join(hypr_config_dir, name))
-elif niri:
-    for name in ["monitor.kdl"]:
-        create_empty_file(os.path.join(niri_config_dir, name))
-elif mango:
-    for name in ["monitors.conf"]:
-        create_empty_file(os.path.join(mango_config_dir, name))
-else:
+if not (sway or hypr or niri or mango):
     eprint("[Error] Neither sway, Hyprland, niri nor Mango detected, terminating")
     sys.exit(1)
 
@@ -1324,18 +1282,33 @@ def main():
     )
     args = parser.parse_args()
 
+    if sway:
+        config_files = [args.outputs_path, os.path.join(sway_config_dir, "workspaces")]
+    elif hypr:
+        config_files = [args.monitors_path, args.workspaces_path]
+    else:
+        config_files = [args.monitors_path]
+
+    # Create empty files if not found
+    for path in config_files:
+        directory = os.path.dirname(os.path.abspath(path))
+        if not os.path.isdir(directory):
+            eprint("[Warning] Couldn't find config directory '{}'".format(directory))
+            sys.exit(1)
+        create_empty_file(path)
+
     load_vocabulary()
 
     global outputs_path
     global workspaces_path
     if sway:
-        if os.path.isdir(sway_config_dir):
+        if os.path.isdir(os.path.dirname(os.path.abspath(args.outputs_path))):
             outputs_path = args.outputs_path
         else:
             eprint("sway config directory not found!")
             outputs_path = ""
     elif hypr:
-        if os.path.isdir(hypr_config_dir):
+        if os.path.isdir(os.path.dirname(os.path.abspath(args.monitors_path))):
             outputs_path = args.monitors_path
             # 97, 115
             if os.path.lexists(outputs_path):
@@ -1369,7 +1342,7 @@ def main():
             outputs_path = ""
             workspaces_path = ""
     elif niri:
-        if os.path.isdir(niri_config_dir):
+        if os.path.isdir(os.path.dirname(os.path.abspath(args.monitors_path))):
             outputs_path = args.monitors_path
             # Check if file is writable
             if os.path.lexists(outputs_path):
@@ -1400,7 +1373,7 @@ def main():
             eprint("niri config directory not found!")
             outputs_path = ""
     elif mango:
-        if os.path.isdir(mango_config_dir):
+        if os.path.isdir(os.path.dirname(os.path.abspath(args.monitors_path))):
             outputs_path = args.monitors_path
             # Check if file is writable
             if os.path.lexists(outputs_path):
