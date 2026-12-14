@@ -60,55 +60,9 @@ config_dir = os.path.join(get_config_home(), "nwg-displays")
 old_config_dir = os.path.join(get_config_home(), "nwg-outputs")
 
 sway_config_dir = os.path.join(get_config_home(), "sway")
-if sway and not os.path.isdir(sway_config_dir):
-    print(
-        "[Warning] Couldn't find sway config directory '{}'".format(sway_config_dir),
-        file=sys.stderr,
-    )
-    sys.exit(1)
-
 hypr_config_dir = os.path.join(get_config_home(), "hypr")
-if hypr and not os.path.isdir(hypr_config_dir):
-    print(
-        "[Warning] Couldn't find Hyprland config directory '{}'".format(
-            hypr_config_dir
-        ),
-        file=sys.stderr,
-    )
-    sys.exit(1)
-
 niri_config_dir = os.path.join(get_config_home(), "niri")
-if niri and not os.path.isdir(niri_config_dir):
-    print(
-        "[Warning] Couldn't find niri config directory '{}'".format(niri_config_dir),
-        file=sys.stderr,
-    )
-    sys.exit(1)
-
 mango_config_dir = os.path.join(get_config_home(), "mango")
-if mango and not os.path.isdir(mango_config_dir):
-    print(
-        "[Warning] Couldn't find Mango config directory '{}'".format(mango_config_dir),
-        file=sys.stderr,
-    )
-    sys.exit(1)
-
-# Create empty files if not found
-if sway:
-    for name in ["outputs", "workspaces"]:
-        create_empty_file(os.path.join(sway_config_dir, name))
-elif hypr:
-    for name in ["monitors.conf", "workspaces.conf"]:
-        create_empty_file(os.path.join(hypr_config_dir, name))
-elif niri:
-    for name in ["monitor.kdl"]:
-        create_empty_file(os.path.join(niri_config_dir, name))
-elif mango:
-    for name in ["monitors.conf"]:
-        create_empty_file(os.path.join(mango_config_dir, name))
-else:
-    eprint("[Error] Neither sway, Hyprland, niri nor Mango detected, terminating")
-    sys.exit(1)
 
 config = {}
 outputs_path = ""
@@ -178,7 +132,7 @@ on_mode_changed_silent = False
 # Value from config adjusted to current view scale
 snap_threshold_scaled = None
 
-fixed = Gtk.Fixed()
+fixed = None
 
 SENSITIVITY = 1
 
@@ -1323,6 +1277,54 @@ def main():
         help="display version information",
     )
     args = parser.parse_args()
+
+    if sway:
+        if not os.path.isdir(sway_config_dir):
+            print(
+                "[Warning] Couldn't find sway config directory '{}'".format(
+                    sway_config_dir
+                ),
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        for name in ["outputs", "workspaces"]:
+            create_empty_file(os.path.join(sway_config_dir, name))
+    elif hypr:
+        if not os.path.isdir(hypr_config_dir):
+            print(
+                "[Warning] Couldn't find Hyprland config directory '{}'".format(
+                    hypr_config_dir
+                ),
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        for name in ["monitors.conf", "workspaces.conf"]:
+            create_empty_file(os.path.join(hypr_config_dir, name))
+    elif niri:
+        if not os.path.isdir(niri_config_dir):
+            print(
+                "[Warning] Couldn't find niri config directory '{}'".format(
+                    niri_config_dir
+                ),
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        for name in ["monitor.kdl"]:
+            create_empty_file(os.path.join(niri_config_dir, name))
+    elif mango:
+        if not os.path.isdir(mango_config_dir):
+            print(
+                "[Warning] Couldn't find Mango config directory '{}'".format(
+                    mango_config_dir
+                ),
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        for name in ["monitors.conf"]:
+            create_empty_file(os.path.join(mango_config_dir, name))
+    else:
+        eprint("[Error] Neither sway, Hyprland, niri nor Mango detected, terminating")
+        sys.exit(1)
 
     load_vocabulary()
 
