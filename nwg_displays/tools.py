@@ -1,6 +1,7 @@
 # !/usr/bin/env python3
 import datetime
 import json
+import math
 import os
 import re
 import shutil
@@ -19,6 +20,34 @@ if os.getenv("SWAYSOCK"):
 
 def eprint(*args, **kwargs):
     print(*args, file=sys.stderr, **kwargs)
+
+
+def hyprland_scale(scale, width, height):
+    """
+    Returns the scale Hyprland ends up using for a width x height mode, or None.
+
+    Same check as Hyprland's CMonitor::applyMonitorRule: a scale is kept if the
+    logical size is a whole number of pixels. Otherwise Hyprland takes the nearest
+    multiple of 1/120 that is, trying the larger one first at each step. None means
+    it found none, and Hyprland falls back to its default scale.
+    """
+    def is_clean(s):
+        return width / s == round(width / s) and height / s == round(height / s)
+
+    if scale <= 0 or width <= 0 or height <= 0:
+        return None
+    if is_clean(scale):
+        return scale
+
+    search = math.floor(scale * 120.0 + 0.5)
+    if is_clean(search / 120.0):
+        return search / 120.0
+    for i in range(1, 90):
+        if is_clean((search + i) / 120.0):
+            return (search + i) / 120.0
+        if search - i > 0 and is_clean((search - i) / 120.0):
+            return (search - i) / 120.0
+    return None
 
 
 def get_config_home():
