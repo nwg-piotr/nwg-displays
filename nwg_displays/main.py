@@ -721,21 +721,36 @@ def on_pos_y_changed(widget):
         )
 
 
+def use_hyprland_scale(button):
+    # Hyprland replaces a scale that gives a fractional logical size with the
+    # nearest one that doesn't. Lay the outputs out with that one, or they overlap
+    # once applied.
+    if not hypr:
+        return
+    scale = hyprland_scale(button.scale, button.physical_width, button.physical_height)
+    if scale is not None and scale != button.scale:
+        button.scale = scale
+        form_scale.set_value(scale)
+
+
 def on_width_changed(widget):
     if selected_output_button:
         selected_output_button.physical_width = round(widget.get_value())
+        use_hyprland_scale(selected_output_button)
         selected_output_button.rescale_transform()
 
 
 def on_height_changed(widget):
     if selected_output_button:
         selected_output_button.physical_height = round(widget.get_value())
+        use_hyprland_scale(selected_output_button)
         selected_output_button.rescale_transform()
 
 
 def on_scale_changed(widget):
     if selected_output_button:
         selected_output_button.scale = widget.get_value()
+        use_hyprland_scale(selected_output_button)
         selected_output_button.rescale_transform()
 
 
@@ -757,6 +772,7 @@ def on_mode_changed(widget):
         selected_output_button.physical_width = mode["width"]
         selected_output_button.physical_height = mode["height"]
         selected_output_button.refresh = mode["refresh"] / 1000
+        use_hyprland_scale(selected_output_button)
         selected_output_button.rescale_transform()
 
         update_form_from_widget(selected_output_button)
