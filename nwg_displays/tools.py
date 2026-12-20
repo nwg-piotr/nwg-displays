@@ -581,58 +581,45 @@ def list_outputs():
         eprint("This program only supports sway, Hyprland and niri, and we seem to be elsewhere, terminating.")
         sys.exit(1)
 
-    # We used to assign Gdk.Monitor to output on the basis of x and y coordinates, but it no longer works,
-    # starting from gtk3-1:3.24.42: all monitors have x=0, y=0. This is most likely a bug, but from now on
-    # we must rely on gdk monitors order.
-    # For niri, we use property-based matching to avoid order issues after config reload.
     monitors = []
     display = Gdk.Display.get_default()
     for i in range(display.get_n_monitors()):
         monitor = display.get_monitor(i)
         monitors.append(monitor)
 
-    if os.getenv("NIRI_SOCKET") or os.getenv("MANGO_INSTANCE_SIGNATURE"):
-        # Niri and Mango: Use position-based matching with Gdk.Monitor geometry
-        # This ensures correct matching even when multiple monitors have identical properties
-        for key in outputs_dict:
-            if key in outputs_dict:
-                data = outputs_dict[key]
-                output_x = data.get("x", 0)
-                output_y = data.get("y", 0)
-                
-                # Find matching monitor by position (x, y coordinates)
-                matched = False
-                for m in monitors:
-                    try:
-                        geom = m.get_geometry()
-                        gdk_x = geom.x
-                        gdk_y = geom.y
-                        # Check if positions match (allow small tolerance)
-                        if abs(gdk_x - output_x) < 10 and abs(gdk_y - output_y) < 10:
-                            outputs_dict[key]["monitor"] = m
-                            matched = True
-                            break
-                    except:
-                        pass
-                
-                # Fallback to index-based if position matching fails
-                if not matched:
-                    idx = 0
-                    for k in outputs_dict:
-                        if k == key:
-                            break
-                        idx += 1
-                    if idx < len(monitors):
-                        outputs_dict[key]["monitor"] = monitors[idx]
-    else:
-        # Sway/Hyprland: Keep original index-based matching
-        idx = 0
-        for key in outputs_dict:
-            try:
-                outputs_dict[key]["monitor"] = monitors[idx]
-            except IndexError:
-                print(f"Couldn't assign a Gdk.Monitor to {outputs_dict[key]}")
-            idx += 1
+    # Assign Gdk.Monitor to output on the basis of x and y coordinates. This ensures correct
+    # matching even when multiple monitors have identical properties.
+    for key in outputs_dict:
+        if key in outputs_dict:
+            data = outputs_dict[key]
+            output_x = data.get("x", 0)
+            output_y = data.get("y", 0)
+
+            # Find matching monitor by position (x, y coordinates)
+            matched = False
+            for m in monitors:
+                try:
+                    geom = m.get_geometry()
+                    gdk_x = geom.x
+                    gdk_y = geom.y
+                    # Check if positions match (allow small tolerance)
+                    if abs(gdk_x - output_x) < 10 and abs(gdk_y - output_y) < 10:
+                        outputs_dict[key]["monitor"] = m
+                        matched = True
+                        break
+                except:
+                    pass
+
+            # Fallback to index-based if position matching fails.
+            # (gtk3-1:3.24.42 has a bug causing all monitors to get x=0, y=0.)
+            if not matched:
+                idx = 0
+                for k in outputs_dict:
+                    if k == key:
+                        break
+                    idx += 1
+                if idx < len(monitors):
+                    outputs_dict[key]["monitor"] = monitors[idx]
 
     for key in outputs_dict:
         eprint(key, outputs_dict[key])
