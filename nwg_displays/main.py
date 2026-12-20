@@ -181,6 +181,7 @@ snap_threshold_scaled = None
 fixed = Gtk.Fixed()
 
 SENSITIVITY = 1
+IDENTIFY_TIMEOUT = 5000
 
 EvMask = Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON1_MOTION_MASK
 
@@ -867,6 +868,8 @@ class Indicator(Gtk.Window):
         self.timeout = timeout
         self.monitor = monitor
         self.set_property("name", "indicator")
+        self.hide_id = None
+        self.hide_at = 0
 
         GtkLayerShell.init_for_window(self)
         GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
@@ -884,18 +887,32 @@ class Indicator(Gtk.Window):
         if self.timeout > 0:
             self.show_up(self.timeout * 2)
 
-    def show_up(self, timeout=None):
-        if self.timeout > 0 and self.monitor:
+    def show_up(self, timeout=None, force=False):
+        if (self.timeout > 0 or force) and self.monitor:
             self.show_all()
-            if timeout:
-                GLib.timeout_add(timeout, self.hide)
-            else:
-                GLib.timeout_add(self.timeout, self.hide)
+            timeout = timeout or self.timeout
+            hide_at = GLib.get_monotonic_time() + timeout * 1000
+            if self.hide_id:
+                if hide_at <= self.hide_at:
+                    return
+                GLib.source_remove(self.hide_id)
+            self.hide_at = hide_at
+            self.hide_id = GLib.timeout_add(timeout, self.hide_up)
+
+    def hide_up(self):
+        self.hide_id = None
+        self.hide()
+        return False
 
 
 def handle_keyboard(window, event):
     if event.type == Gdk.EventType.KEY_RELEASE and event.keyval == Gdk.KEY_Escape:
         window.close()
+
+
+def on_identify_button(btn):
+    for b in display_buttons:
+        b.indicator.show_up(IDENTIFY_TIMEOUT, force=True)
 
 
 def create_workspaces_window(btn):
@@ -1635,6 +1652,11 @@ def main():
         # Mango uses dynamic tags, no need for workspace assignment
         form_workspaces.set_sensitive(False)
         form_workspaces.set_tooltip_text("Mango uses dynamic tags")
+
+    form_identify = builder.get_object("identify")
+    form_identify.set_label(voc["identify"])
+    form_identify.set_tooltip_text(voc["identify-tooltip"])
+    form_identify.connect("clicked", on_identify_button)
 
     global form_close
     form_close = builder.get_object("close")

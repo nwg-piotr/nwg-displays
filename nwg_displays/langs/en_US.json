@@ -17,6 +17,8 @@
   "custom-mode": "Custom mode",
   "custom-mode-tooltip": "Adds '--custom' argument to set a mode \nnot listed in the list of available modes.\nUse this ONLY  if you know what you're doing.",
   "dpms-tooltip": "Enables or disables output via DPMS. \nTo turn an output off (ie. blank the screen \nbut keep workspaces as-is), one can set DPMS to off.",
+  "identify": "Identify",
+  "identify-tooltip": "Show each output's name on its screen for 5 seconds.",
   "keep": "Keep",
   "keep-current-settings": "Keep current settings",
   "modes": "Modes",

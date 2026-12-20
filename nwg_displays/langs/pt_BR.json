@@ -9,6 +9,8 @@
   "custom-mode": "Modo personalizado",
   "custom-mode-tooltip": "Adiciona o argumento '--custom' para definir um modo\nnão listado na listagem de disponíveis.\nUse isto SOMENTE se você sabe o que está fazendo.",
   "dpms-tooltip": "Ativa ou desativa saída via DPMS. \nPara desligar uma saída (ex. tela em branco \nmas manter espaços de trabalho como estão), o DPMS pode ser definido como off.",
+  "identify": "Identificar",
+  "identify-tooltip": "Mostra o nome de cada saída na respectiva tela por 5 segundos.",
   "keep": "Manter",
   "keep-current-settings": "Manter definições atuais",
   "modes": "Modos",
