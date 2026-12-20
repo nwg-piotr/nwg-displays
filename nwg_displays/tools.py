@@ -628,6 +628,8 @@ def list_outputs():
         # Sway/Hyprland: Keep original index-based matching
         idx = 0
         for key in outputs_dict:
+            if not outputs_dict[key]["active"]:
+                continue
             try:
                 outputs_dict[key]["monitor"] = monitors[idx]
             except IndexError:
