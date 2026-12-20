@@ -521,7 +521,7 @@ class DisplayButton(Gtk.Button):
         self.set_label(self.name)
 
         self.rescale_transform()
-        self.set_property("name", "output")
+        self.update_style()
 
         self.indicator = Indicator(
             monitor,
@@ -549,29 +549,27 @@ class DisplayButton(Gtk.Button):
 
     def select(self):
         self.selected = True
-        self.set_property("name", "selected-output")
+        self.update_style()
         global selected_output_button
         selected_output_button = self
 
     def unselect(self):
         self.selected = False
-        self.set_property("name", "output")
+        self.update_style()
+
+    def update_style(self):
+        if not self.active:
+            self.set_property("name", "inactive-output")
+        elif self.selected:
+            self.set_property("name", "selected-output")
+        else:
+            self.set_property("name", "output")
 
     def rescale_transform(self):
         self.set_size_request(
             round(self.logical_width * config["view-scale"]),
             round(self.logical_height * config["view-scale"]),
         )
-
-    def on_active_check_button_toggled(self, w):
-        self.active = w.get_active()
-        if not self.active:
-            self.set_property("name", "inactive-output")
-        else:
-            if self == selected_output_button:
-                self.set_property("name", "selected-output")
-            else:
-                self.set_property("name", "output")
 
 
 def on_view_scale_changed(*args):
@@ -791,6 +789,10 @@ def on_apply_button(widget, p_manager=None):
 
 def on_output_toggled(check_btn, name):
     outputs_activity[name] = check_btn.get_active()
+    for b in display_buttons:
+        if b.name == name:
+            b.active = check_btn.get_active()
+            b.update_style()
 
 
 def on_toggle_button(btn):
