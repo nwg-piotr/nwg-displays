@@ -624,8 +624,17 @@ def list_outputs():
                         idx += 1
                     if idx < len(monitors):
                         outputs_dict[key]["monitor"] = monitors[idx]
+    elif os.getenv("HYPRLAND_INSTANCE_SIGNATURE"):
+        for data in outputs_dict.values():
+            if not data["active"]:
+                continue
+            for m in monitors:
+                geom = m.get_geometry()
+                if abs(geom.x - data["x"]) < 10 and abs(geom.y - data["y"]) < 10:
+                    data["monitor"] = m
+                    break
     else:
-        # Sway/Hyprland: Keep original index-based matching
+        # Sway: Keep original index-based matching
         idx = 0
         for key in outputs_dict:
             try:
