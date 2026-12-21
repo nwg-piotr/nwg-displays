@@ -25,6 +25,8 @@
   "position-x": "Position X",
   "refresh": "Refresh",
   "restore": "Restore",
+  "reload-outputs": "Reload",
+  "reload-outputs-tooltip": "Read the outputs again, e.g. after closing the lid or plugging in a monitor.",
   "scale": "Scale",
   "scale-filter": "Scale filter",
   "scale-filter-tooltip": "'Linear' is smoother and blurrier, 'nearest' is sharper and blockier.\nSetting 'smart' will apply nearest when the output has an integer\nscale factor, otherwise linear.",

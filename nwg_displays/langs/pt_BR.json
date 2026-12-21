@@ -17,6 +17,8 @@
   "position-x": "Posição X",
   "refresh": "Atualizar",
   "restore": "Restaurar",
+  "reload-outputs": "Recarregar",
+  "reload-outputs-tooltip": "Lê as saídas de novo, por exemplo depois de fechar a tampa ou conectar um monitor.",
   "scale": "Escalar",
   "scale-filter": "Filtro de escalar",
   "scale-filter-tooltip": "'Linear' é mais suave e mais embaçado, 'nearest' é mais nítido e bloqueado.\nEscolhendo 'smart' aplicará mais próximo quando a saída tem \num fator de escala inteiro, senão linear.",

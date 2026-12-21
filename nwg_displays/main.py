@@ -149,6 +149,7 @@ form_transform = None
 form_wrapper_box = None
 form_workspaces = None
 form_close = None
+active_box = None
 form_apply = None
 form_version = None
 form_mirror = None
@@ -804,9 +805,30 @@ def on_toggle_button(btn):
     GLib.timeout_add(1000, create_display_buttons)
 
 
+def fill_active_check_buttons():
+    global outputs_activity
+    outputs_activity = list_outputs_activity()
+    for child in active_box.get_children():
+        child.destroy()
+    for key in outputs_activity:
+        cb = Gtk.CheckButton()
+        cb.set_label(key)
+        cb.set_active(outputs_activity[key])
+        cb.connect("toggled", on_output_toggled, key)
+        active_box.pack_start(cb, False, False, 3)
+    active_box.show_all()
+
+
+def reload_outputs(*args):
+    create_display_buttons()
+    fill_active_check_buttons()
+    return False
+
+
 def create_display_buttons():
     global display_buttons, outputs
     for item in display_buttons:
+        item.indicator.destroy()
         item.destroy()
     display_buttons = []
 
@@ -1153,6 +1175,8 @@ def keep_current_settings(btn, config_dir=None, profile_name=None):
     if os.getenv("MANGO_INSTANCE_SIGNATURE"):
         mango_reload_config()
         GLib.timeout_add(2000, create_display_buttons)
+    if os.getenv("HYPRLAND_INSTANCE_SIGNATURE"):
+        GLib.timeout_add(2000, reload_outputs)
 
     if config_dir and profile_name:
         if config.get("profile-bound-wallpapers", True):
@@ -1636,6 +1660,11 @@ def main():
         form_workspaces.set_sensitive(False)
         form_workspaces.set_tooltip_text("Mango uses dynamic tags")
 
+    form_reload = builder.get_object("reload-outputs")
+    form_reload.set_label(voc["reload-outputs"])
+    form_reload.set_tooltip_text(voc["reload-outputs-tooltip"])
+    form_reload.connect("clicked", reload_outputs)
+
     global form_close
     form_close = builder.get_object("close")
     form_close.set_label(voc["close"])
@@ -1663,17 +1692,13 @@ def main():
 
     create_display_buttons()
 
-    global outputs_activity
-    outputs_activity = list_outputs_activity()
     lbl = Gtk.Label()
     lbl.set_text("{}:".format(voc["active"]))
     form_wrapper_box.pack_start(lbl, False, False, 3)
-    for key in outputs_activity:
-        cb = Gtk.CheckButton()
-        cb.set_label(key)
-        cb.set_active(outputs_activity[key])
-        cb.connect("toggled", on_output_toggled, key)
-        form_wrapper_box.pack_start(cb, False, False, 3)
+    global active_box
+    active_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+    form_wrapper_box.pack_start(active_box, False, False, 0)
+    fill_active_check_buttons()
 
     btn = Gtk.Button.new_with_label(voc["toggle"])
     if sway:
